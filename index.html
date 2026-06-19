@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MicroCore Wallet v3.0</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◈</text></svg>">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-input: #0f172a;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #1e293b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --success-hover: #059669;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --gradient-1: #1e3a5f;
+            --gradient-2: #1e40af;
+            --shadow: 0 4px 24px rgba(0,0,0,0.4);
+            --radius: 16px;
+            --transition: all 0.3s ease;
+            --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg-primary);
+            font-family: var(--font);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        .container { max-width: 480px; margin: 0 auto; padding: 12px; }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0 16px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+        .logo-section { display: flex; align-items: center; gap: 10px; }
+        .logo { font-size: 28px; }
+        .logo-text { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+        .logo-text span { color: var(--accent); }
+        .header-actions { display: flex; align-items: center; gap: 8px; }
+        .btn-icon {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 16px;
+            transition: var(--transition);
+            font-family: var(--font);
+        }
+        .btn-icon:hover { background: var(--border-color); color: var(--text-primary); }
+        .username-display { font-size: 13px; color: var(--text-secondary); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* CONNECTION BAR */
+        .connection-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-card);
+            border-radius: 60px;
+            padding: 6px 16px 6px 12px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+        .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+        .status-dot.offline { background: var(--danger); }
+        .status-dot.syncing { background: var(--warning); animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .connection-text { color: var(--text-secondary); flex: 1; font-size: 12px; }
+        .block-info { color: var(--text-muted); font-size: 11px; font-family: monospace; }
+
+        /* NAV BAR */
+        .nav-bar {
+            display: flex;
+            justify-content: space-around;
+            background: var(--bg-card);
+            border-radius: 60px;
+            padding: 4px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(10px);
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            background: none;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 9px;
+            transition: var(--transition);
+            font-family: var(--font);
+            flex: 1;
+            min-width: 0;
+        }
+        .nav-item:hover { color: var(--text-secondary); background: rgba(255,255,255,0.05); }
+        .nav-item.active { background: var(--accent); color: white; }
+        .nav-item .nav-icon { font-size: 18px; line-height: 1.2; }
+        .nav-item .nav-label { font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* PAGES */
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* CARDS */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ACTION GRID */
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .action-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 16px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .action-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .action-card .action-icon { font-size: 28px; display: block; margin-bottom: 6px; }
+        .action-card .action-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+        .action-card .action-desc { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+        /* BALANCE CARD */
+        .balance-card {
+            background: linear-gradient(135deg, var(--gradient-1), var(--gradient-2));
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 14px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .balance-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .balance-label { font-size: 11px; opacity: 0.8; margin-bottom: 4px; }
+        .balance-amount { font-size: 36px; font-weight: 700; letter-spacing: -1px; }
+        .balance-amount .currency { font-size: 18px; font-weight: 400; opacity: 0.7; margin-left: 4px; }
+        .balance-usd { font-size: 13px; opacity: 0.6; margin-top: 4px; }
+
+        /* STATS GRID */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+        .stat-label { font-size: 8px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; }
+        .stat-value { font-size: 16px; font-weight: 700; margin-top: 2px; color: var(--text-primary); }
+
+        /* FORMS */
+        .input-group { margin-bottom: 12px; }
+        .input-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .input-field {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: var(--font);
+            transition: var(--transition);
+            outline: none;
+        }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+        .input-field::placeholder { color: var(--text-muted); }
+        .input-field:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: var(--font);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover:not(:disabled) { background: #dc2626; }
+        .btn-secondary { background: var(--bg-input); color: var(--text-secondary); border: 1px solid var(--border-color); }
+        .btn-secondary:hover:not(:disabled) { background: var(--border-color); color: var(--text-primary); }
+        .btn-warning { background: var(--warning); color: black; }
+        .btn-warning:hover:not(:disabled) { background: #d97706; }
+        .btn-sm { padding: 6px 12px; font-size: 11px; width: auto; }
+        .btn-group { display: flex; gap: 8px; }
+        .btn-group .btn { flex: 1; }
+
+        /* TOGGLE */
+        .toggle {
+            width: 44px;
+            height: 26px;
+            background: var(--border-color);
+            border-radius: 26px;
+            position: relative;
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+        .toggle.active { background: var(--accent); }
+        .toggle-knob {
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: var(--transition);
+        }
+        .toggle.active .toggle-knob { left: 21px; }
+        .toggle-label { display: flex; align-items: center; gap: 10px; }
+
+        /* LOG BOX */
+        .log-box {
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 10px;
+            height: 120px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 10px;
+            border: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+        .log-entry { padding: 3px 0; border-bottom: 1px solid var(--border-color); color: var(--text-muted); }
+        .log-entry .log-success { color: var(--success); }
+        .log-entry .log-error { color: var(--danger); }
+        .log-entry .log-info { color: var(--accent); }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px;
+            max-width: 420px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .modal-title { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 22px;
+            cursor: pointer;
+            padding: 0 6px;
+            border-radius: 6px;
+            transition: var(--transition);
+        }
+        .modal-close:hover { background: var(--border-color); color: var(--text-primary); }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            padding: 10px 20px;
+            border-radius: 60px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            z-index: 2000;
+            display: none;
+            max-width: 90%;
+            text-align: center;
+            transition: var(--transition);
+        }
+        .toast.show { display: block; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+        /* LOGIN */
+        .login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .login-screen .card { max-width: 380px; width: 100%; }
+        .login-logo { text-align: center; margin-bottom: 20px; }
+        .login-logo .logo { font-size: 48px; }
+        .login-logo h1 { font-size: 22px; color: var(--text-primary); margin-top: 6px; }
+        .login-logo p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+        .login-screen .connection-bar { margin-top: 12px; }
+
+        /* PAYMENT STATUS */
+        .payment-status {
+            padding: 10px;
+            border-radius: 12px;
+            margin-top: 10px;
+            display: none;
+            font-size: 12px;
+        }
+        .payment-status.success { display: block; background: rgba(16,185,129,0.15); border: 1px solid var(--success); color: var(--success); }
+        .payment-status.error { display: block; background: rgba(239,68,68,0.15); border: 1px solid var(--danger); color: var(--danger); }
+        .payment-status.pending { display: block; background: rgba(245,158,11,0.15); border: 1px solid var(--warning); color: var(--warning); }
+
+        /* DUCO ADDRESS */
+        .duco-address {
+            background: var(--bg-input);
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            font-family: monospace;
+            border: 2px solid var(--success);
+            color: var(--success);
+            font-size: 14px;
+            margin: 10px 0;
+            word-break: break-all;
+        }
+        .duco-address-label { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+
+        /* MINER ITEM */
+        .miner-item {
+            padding: 10px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .miner-item .miner-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .miner-item .miner-name { font-weight: 600; font-size: 13px; }
+        .miner-item .miner-status { font-size: 11px; padding: 2px 10px; border-radius: 20px; }
+        .miner-item .miner-status.online { background: rgba(16,185,129,0.2); color: var(--success); }
+        .miner-item .miner-status.offline { background: rgba(239,68,68,0.2); color: var(--danger); }
+        .miner-item .miner-details { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+        .miner-item .miner-actions { display: flex; gap: 6px; margin-top: 8px; }
+        .miner-item .miner-actions .btn { font-size: 10px; padding: 4px 10px; width: auto; }
+
+        /* TRANSACTION */
+        .tx-item {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 12px;
+        }
+        .tx-item:last-child { border-bottom: none; }
+        .tx-item .tx-row { display: flex; justify-content: space-between; align-items: center; }
+        .tx-item .tx-type { color: var(--text-muted); }
+        .tx-item .tx-amount { font-weight: 600; }
+        .tx-item .tx-amount.positive { color: var(--success); }
+        .tx-item .tx-amount.negative { color: var(--danger); }
+        .tx-item .tx-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+        .settings-link {
+            color: var(--text-muted);
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+            transition: var(--transition);
+            background: none;
+            border: none;
+            font-family: var(--font);
+        }
+        .settings-link:hover { color: var(--text-secondary); }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .payment-method {
+            background: var(--bg-input);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .payment-method:hover { border-color: var(--accent); }
+        .payment-method.selected { border-color: var(--success); background: rgba(16,185,129,0.08); }
+        .payment-method .method-icon { font-size: 20px; }
+        .payment-method .method-name { font-size: 10px; color: var(--text-secondary); margin-top: 3px; }
+
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+        .theme-toggle .btn { width: auto; padding: 6px 14px; font-size: 11px; }
+
+        /* POOL ROW */
+        .pool-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 12px;
+        }
+        .pool-row:last-child { border-bottom: none; }
+        .pool-label { color: var(--text-secondary); }
+        .pool-value { font-weight: 500; }
+
+        /* PROGRESS */
+        .progress-section { margin-top: 8px; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+        .progress-bar {
+            background: var(--border-color);
+            border-radius: 4px;
+            height: 4px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .progress-fill {
+            background: var(--accent);
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* SUB PAGE */
+        .sub-page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .sub-page.active { display: block; }
+        .sub-page .back-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 8px 0;
+            margin-bottom: 12px;
+            font-family: var(--font);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sub-page .back-btn:hover { color: var(--text-primary); }
+
+        .hidden { display: none !important; }
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-muted); }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .mt-8 { margin-top: 8px; }
+        .mt-12 { margin-top: 12px; }
+        .mb-8 { margin-bottom: 8px; }
+        .flex { display: flex; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .gap-8 { gap: 8px; }
+        .gap-12 { gap: 12px; }
+
+        @media (max-width: 420px) {
+            .container { padding: 8px; }
+            .balance-amount { font-size: 28px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .nav-item .nav-label { font-size: 7px; }
+            .btn { font-size: 12px; padding: 8px 14px; }
+            .payment-methods { grid-template-columns: repeat(3, 1fr); }
+            .action-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+            .action-card { padding: 12px 4px; }
+            .action-card .action-icon { font-size: 22px; }
+            .action-card .action-label { font-size: 9px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- ========== LOGIN SCREEN ========== -->
+    <div class="login-screen" id="loginScreen">
+        <div class="card">
+            <div class="login-logo">
+                <div class="logo">◈</div>
+                <h1>MicroCore Wallet</h1>
+                <p>Decentralized • Self-Custodial • Secure</p>
+            </div>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="loginUsername" class="input-field" placeholder="Enter your username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" class="input-field" placeholder="Enter your password">
+            </div>
+            <div class="input-group" id="confirmGroup" style="display:none;">
+                <label>Confirm Password</label>
+                <input type="password" id="loginConfirm" class="input-field" placeholder="Confirm your password">
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="loginBtn">Login</button>
+                <button class="btn btn-secondary" id="registerBtn">Create Wallet</button>
+            </div>
+            <div id="loginStatus" class="text-center mt-8 text-muted" style="font-size: 12px;"></div>
+            <div class="theme-toggle">
+                <span style="font-size:12px;color:var(--text-muted);">Theme:</span>
+                <button class="btn btn-secondary btn-sm" onclick="setTheme('light')">☀️ Light</button>
+                <button class="btn btn-secondary btn-sm" onclick="setTheme('dark')">🌙 Dark</button>
+            </div>
+            <div class="text-center mt-8">
+                <button class="settings-link" id="openSettingsBtn">⚙️ Settings</button>
+            </div>
+            <div class="connection-bar">
+                <div class="status-dot offline" id="loginDot"></div>
+                <span class="connection-text" id="loginConnText">Ready to connect</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== SETTINGS MODAL ========== -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">⚙️ Settings</span>
+                <button class="modal-close" id="settingsModalClose">×</button>
+            </div>
+            <div>
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">
+                    These settings are pre-configured. Only change if you know what you're doing.
+                </div>
+                <div class="input-group">
+                    <label>Node URL</label>
+                    <input type="text" id="configNodeUrl" class="input-field" placeholder="ws://101.127.80.48:8080">
+                </div>
+                <div class="input-group">
+                    <label>Stripe Publishable Key (optional)</label>
+                    <input type="text" id="configStripeKey" class="input-field" placeholder="pk_test_...">
+                </div>
+                <div class="input-group">
+                    <label>DUCO Address</label>
+                    <input type="text" id="configDucoAddress" class="input-field" placeholder="XAVER_KENG_XUAN_YI">
+                </div>
+                <button class="btn btn-primary" id="saveConfigBtn">Save Settings</button>
+                <div id="configStatus" class="text-center mt-8 text-muted" style="font-size:11px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MAIN APP ========== -->
+    <div class="container" id="mainApp" style="display:none;">
+
+        <!-- HEADER -->
+        <header class="header">
+            <div class="logo-section">
+                <span class="logo">◈</span>
+                <span class="logo-text">Micro<span>Core</span></span>
+            </div>
+            <div class="header-actions">
+                <span class="username-display" id="usernameDisplay">User</span>
+                <button class="btn-icon" id="logoutBtn" title="Logout">⏻</button>
+            </div>
+        </header>
+
+        <!-- CONNECTION BAR -->
+        <div class="connection-bar">
+            <div class="status-dot offline" id="mainDot"></div>
+            <span class="connection-text" id="mainConnText">Disconnected</span>
+            <span class="block-info" id="blockInfo">Block: --</span>
+            <span class="block-info" id="peerCount" style="margin-left:auto;">Peers: 0</span>
+        </div>
+
+        <!-- NAV BAR -->
+        <nav class="nav-bar">
+            <button class="nav-item active" data-page="home">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </button>
+            <button class="nav-item" data-page="wallet">
+                <span class="nav-icon">💰</span>
+                <span class="nav-label">Wallet</span>
+            </button>
+            <button class="nav-item" data-page="swap">
+                <span class="nav-icon">🔄</span>
+                <span class="nav-label">Swap</span>
+            </button>
+            <button class="nav-item" data-page="liquidity">
+                <span class="nav-icon">💧</span>
+                <span class="nav-label">Liquidity</span>
+            </button>
+            <button class="nav-item" data-page="miners">
+                <span class="nav-icon">⛏️</span>
+                <span class="nav-label">Miners</span>
+            </button>
+        </nav>
+
+        <!-- ========== HOME PAGE ========== -->
+        <div class="page active" id="page-home">
+
+            <div class="balance-card">
+                <div class="balance-label">Total Balance</div>
+                <div class="balance-amount"><span id="homeBalance">0</span><span class="currency">MCX</span></div>
+                <div class="balance-usd" id="homeBalanceUsd">≈ $0.00 USD</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-label">Staked</div><div class="stat-value" id="homeStaked">0</div></div>
+                <div class="stat-card"><div class="stat-label">Level</div><div class="stat-value" id="homeLevel">1</div></div>
+                <div class="stat-card"><div class="stat-label">Mined</div><div class="stat-value" id="homeMined">0</div></div>
+                <div class="stat-card"><div class="stat-label">Missed</div><div class="stat-value" id="homeMissed">0</div></div>
+            </div>
+
+            <!-- Action Grid -->
+            <div class="action-grid">
+                <div class="action-card" onclick="openSubPage('miner')">
+                    <span class="action-icon">⛏️</span>
+                    <span class="action-label">Mine</span>
+                    <span class="action-desc">Web Miner</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('buy')">
+                    <span class="action-icon">💰</span>
+                    <span class="action-label">Buy</span>
+                    <span class="action-desc">MCX</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('swap')">
+                    <span class="action-icon">🔄</span>
+                    <span class="action-label">Swap</span>
+                    <span class="action-desc">Tokens</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('liquidity')">
+                    <span class="action-icon">💧</span>
+                    <span class="action-label">LP</span>
+                    <span class="action-desc">Liquidity</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('send')">
+                    <span class="action-icon">📤</span>
+                    <span class="action-label">Send</span>
+                    <span class="action-desc">MCX</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('stake')">
+                    <span class="action-icon">📊</span>
+                    <span class="action-label">Stake</span>
+                    <span class="action-desc">Level up</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('nodes')">
+                    <span class="action-icon">📡</span>
+                    <span class="action-label">Nodes</span>
+                    <span class="action-desc">Your nodes</span>
+                </div>
+                <div class="action-card" onclick="openSubPage('top')">
+                    <span class="action-icon">🏆</span>
+                    <span class="action-label">Top</span>
+                    <span class="action-desc">Stakers/Buyers</span>
+                </div>
+            </div>
+
+            <!-- Staking Progress -->
+            <div class="card">
+                <div class="card-title"><span class="title-icon">📊</span> Staking Progress</div>
+                <div class="flex-between">
+                    <span style="font-size:12px;">Staked: <strong id="homeStakedDisplay">0 MCX</strong></span>
+                    <span style="font-size:12px;">Next Level: <strong id="homeNextLevel">1,000 MCX</strong></span>
+                </div>
+                <div class="progress-section">
+                    <div class="progress-bar"><div class="progress-fill" id="homeLevelFill" style="width:0%;"></div></div>
+                </div>
+            </div>
+
+            <!-- Top Stakers -->
+            <div class="card">
+                <div class="card-title"><span class="title-icon">🏆</span> Top Stakers</div>
+                <div id="homeTopStakers" style="font-size:12px;">Loading...</div>
+            </div>
+
+            <!-- Top Buyers -->
+            <div class="card">
+                <div class="card-title"><span class="title-icon">🛒</span> Top Buyers</div>
+                <div id="homeTopBuyers" style="font-size:12px;">Loading...</div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Monthly rewards: 1st:5,000 | 2nd:3,000 | 3rd:2,000 | 4th-5th:1,000 | 6th-10th:500 MCX</div>
+            </div>
+
+        </div>
+
+        <!-- ========== WALLET PAGE ========== -->
+        <div class="page" id="page-wallet">
+            <div class="balance-card">
+                <div class="balance-label">Your Wallet</div>
+                <div class="balance-amount"><span id="walletBalance">0</span><span class="currency">MCX</span></div>
+                <div style="font-size:11px;opacity:0.7;margin-top:4px;font-family:monospace;word-break:break-all;" id="walletAddress">MCR_...</div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">📜</span> Transaction History</div>
+                <div id="txList" style="max-height:350px;overflow-y:auto;"><div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">No transactions yet</div></div>
+                <button class="btn btn-secondary btn-sm mt-8" id="refreshTxBtn">Refresh</button>
+            </div>
+        </div>
+
+        <!-- ========== SWAP PAGE ========== -->
+        <div class="page" id="page-swap">
+            <div class="card">
+                <div class="card-title"><span class="title-icon">🔄</span> Swap Tokens</div>
+                <div class="input-group"><label>From</label><select id="swapFrom" class="input-field">
+                    <option value="MCX">MCX</option><option value="USDC">USDC</option><option value="BTC">BTC</option>
+                    <option value="ETH">ETH</option><option value="SOL">SOL</option><option value="BNB">BNB</option>
+                </select></div>
+                <div class="input-group"><label>Amount</label><input type="number" id="swapAmount" class="input-field" placeholder="0" min="0.01" step="0.01"></div>
+                <div style="text-align:center;font-size:20px;color:var(--text-muted);margin:2px 0;">▼</div>
+                <div class="input-group"><label>To</label><select id="swapTo" class="input-field">
+                    <option value="USDC">USDC</option><option value="MCX">MCX</option><option value="BTC">BTC</option>
+                    <option value="ETH">ETH</option><option value="SOL">SOL</option><option value="BNB">BNB</option>
+                </select></div>
+                <div id="swapQuote" style="padding:10px;background:var(--bg-input);border-radius:12px;margin-bottom:10px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;">
+                        <span style="color:var(--text-muted);">You receive:</span><span id="swapOutput" style="font-weight:600;">0.00</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:2px;">
+                        <span>Fee:</span><span id="swapFee">0 MCX</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
+                        <span>Route:</span><span id="swapRoute">Own Pool</span>
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="swapBtn">Swap</button>
+                <div id="swapResult" class="mt-8 text-center text-muted" style="font-size:12px;"></div>
+            </div>
+            <div class="card"><div class="card-title"><span class="title-icon">📊</span> Pool Info</div><div id="poolInfo" style="font-size:12px;">Loading pool data...</div></div>
+        </div>
+
+        <!-- ========== LIQUIDITY PAGE ========== -->
+        <div class="page" id="page-liquidity">
+            <div class="card">
+                <div class="card-title"><span class="title-icon">💧</span> Your Liquidity</div>
+                <div class="pool-row"><span class="pool-label">Total LP Shares</span><span class="pool-value" id="lpShares">0</span></div>
+                <div class="pool-row"><span class="pool-label">Liquidity Provided</span><span class="pool-value" id="lpProvided">0 MCX</span></div>
+                <div class="pool-row"><span class="pool-label">Fees Earned</span><span class="pool-value" id="lpFees">0 MCX</span></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">➕</span> Provide Liquidity</div>
+                <div class="input-group"><label>Token Pair</label><select id="lpPool" class="input-field">
+                    <option value="MCX/USDC">MCX / USDC</option><option value="MCX/BTC">MCX / BTC</option>
+                    <option value="MCX/ETH">MCX / ETH</option><option value="MCX/SOL">MCX / SOL</option>
+                    <option value="MCX/BNB">MCX / BNB</option>
+                </select></div>
+                <div class="input-group"><label>MCX Amount</label><input type="number" id="lpMcaAmount" class="input-field" placeholder="0" min="0.01" step="0.01"></div>
+                <div class="input-group"><label>External Token Amount</label><input type="number" id="lpTokenAmount" class="input-field" placeholder="0" min="0.01" step="0.01"></div>
+                <div class="input-group"><label>Your External Wallet Address</label><input type="text" id="lpWalletAddress" class="input-field" placeholder="Enter your BTC/ETH/USDC wallet address"></div>
+                <button class="btn btn-success" id="lpAddBtn">Add Liquidity</button>
+                <div id="lpResult" class="mt-8 text-center text-muted" style="font-size:12px;"></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">➖</span> Remove Liquidity</div>
+                <div class="input-group"><label>LP Shares to Remove</label><input type="number" id="lpRemoveAmount" class="input-field" placeholder="0" min="0.01" step="0.01"></div>
+                <button class="btn btn-danger" id="lpRemoveBtn">Remove Liquidity</button>
+                <div id="lpRemoveResult" class="mt-8 text-center text-muted" style="font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- ========== MINERS PAGE ========== -->
+        <div class="page" id="page-miners">
+            <div class="card">
+                <div class="card-title"><span class="title-icon">📡</span> My Miners</div>
+                <div id="myMinersList"><div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">No miners connected</div></div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:6px;" id="totalUptime">Total uptime: 0h</div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">🌍</span> All Miners</div>
+                <div id="allMinersList" style="max-height:350px;overflow-y:auto;"><div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">Loading...</div></div>
+            </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- SUB PAGES (full pages with back button)                          -->
+        <!-- ================================================================ -->
+
+        <!-- SUB PAGE: Web Miner -->
+        <div class="sub-page" id="sub-miner">
+            <button class="back-btn" onclick="closeSubPage()">← Back</button>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">⛏️</span> Web Miner</div>
+                <div class="toggle-label">
+                    <span style="font-size:13px;color:var(--text-secondary);">Browser Mining</span>
+                    <div class="toggle" id="miningToggle"><div class="toggle-knob"></div></div>
+                </div>
+                <div id="miningStatus" style="font-size:12px;color:var(--text-muted);margin-top:6px;">Stopped</div>
+                <div class="progress-section mt-8">
+                    <div class="progress-label"><span>Uptime Today</span><span id="webUptimeText">0 / 24h</span></div>
+                    <div class="progress-bar"><div class="progress-fill" id="webUptimeFill" style="width:0%;"></div></div>
+                </div>
+                <div class="log-box" id="miningLog"></div>
+                <button class="btn btn-secondary btn-sm mt-8" id="clearLogBtn">Clear Log</button>
+            </div>
+        </div>
+
+        <!-- SUB PAGE: Buy MCX -->
+        <div class="sub-page" id="sub-buy">
+            <button class="back-btn" onclick="closeSubPage()">← Back</button>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">💰</span> Buy MCX</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">1 MCX = $0.01 USD</div>
+                <div class="input-group"><label>USD Amount</label><input type="number" id="buyUsdInput" class="input-field" placeholder="Enter USD amount" min="1"></div>
+                <div id="buyEstimate" style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">≈ 0 MCX</div>
+                <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">Select Payment Method:</div>
+                <div class="payment-methods">
+                    <div class="payment-method" data-method="stripe" onclick="selectPayment('stripe')">
+                        <div class="method-icon">💳</div><div class="method-name">Card</div>
+                    </div>
+                    <div class="payment-method" data-method="btc" onclick="selectPayment('btc')">
+                        <div class="method-icon">₿</div><div class="method-name">BTC</div>
+                    </div>
+                    <div class="payment-method" data-method="eth" onclick="selectPayment('eth')">
+                        <div class="method-icon">⟠</div><div class="method-name">ETH</div>
+                    </div>
+                    <div class="payment-method" data-method="usdc" onclick="selectPayment('usdc')">
+                        <div class="method-icon">💵</div><div class="method-name">USDC</div>
+                    </div>
+                    <div class="payment-method" data-method="duco" onclick="selectPayment('duco')">
+                        <div class="method-icon">🪙</div><div class="method-name">DUCO</div>
+                    </div>
+                </div>
+                <div id="paymentMethodDisplay" style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">Select payment method</div>
+
+                <!-- DUCO Section -->
+                <div id="ducoSection" class="hidden">
+                    <div class="duco-address"><span class="duco-address-label">Send DUCO to:</span><span id="ducoAddressText">XAVER_KENG_XUAN_YI</span></div>
+                    <div style="font-size:10px;color:var(--text-muted);margin-bottom:10px;">⚠️ Send DUCO to the address above, then enter the details below</div>
+                    <div class="input-group"><label>Your DUCO Username</label><input type="text" id="ducoUsername" class="input-field" placeholder="Enter your DUCO username"></div>
+                    <div class="input-group"><label>DUCO TXID</label><input type="text" id="ducoTxid" class="input-field" placeholder="e.g., duco_tx_abc123..."></div>
+                    <div class="input-group"><label>Transaction Time (Unix timestamp)</label><input type="number" id="ducoTime" class="input-field" placeholder="e.g., 1734567890"></div>
+                    <div class="input-group"><label>DUCO Amount</label><input type="number" id="ducoAmount" class="input-field" placeholder="0" min="0.01" step="0.01"></div>
+                    <button class="btn btn-warning" id="verifyDucoBtn" style="display:none;">🔍 Verify DUCO Payment</button>
+                    <div id="ducoStatus" class="payment-status"></div>
+                </div>
+
+                <!-- BTC Section -->
+                <div id="btcSection" class="hidden">
+                    <div style="background:var(--bg-input);padding:12px;border-radius:12px;margin:10px 0;border:1px solid var(--accent);">
+                        <div style="font-size:11px;color:var(--text-muted);">Send BTC to DEX:</div>
+                        <div style="font-family:monospace;font-size:13px;color:var(--accent);word-break:break-all;" id="btcRecipientAddress">DEX address (auto-generated)</div>
+                    </div>
+                    <div class="input-group"><label>Your BTC Sender Address</label><input type="text" id="btcSenderAddress" class="input-field" placeholder="Enter your BTC address"></div>
+                    <button class="btn btn-success" id="verifyBtcBtn" style="display:none;">Verify BTC Payment</button>
+                </div>
+
+                <!-- ETH Section -->
+                <div id="ethSection" class="hidden">
+                    <div style="background:var(--bg-input);padding:12px;border-radius:12px;margin:10px 0;border:1px solid var(--accent);">
+                        <div style="font-size:11px;color:var(--text-muted);">Send ETH to DEX:</div>
+                        <div style="font-family:monospace;font-size:13px;color:var(--accent);word-break:break-all;" id="ethRecipientAddress">DEX address (auto-generated)</div>
+                    </div>
+                    <div class="input-group"><label>Your ETH Sender Address</label><input type="text" id="ethSenderAddress" class="input-field" placeholder="Enter your ETH address"></div>
+                    <button class="btn btn-success" id="verifyEthBtn" style="display:none;">Verify ETH Payment</button>
+                </div>
+
+                <!-- USDC Section -->
+                <div id="usdcSection" class="hidden">
+                    <div style="background:var(--bg-input);padding:12px;border-radius:12px;margin:10px 0;border:1px solid var(--accent);">
+                        <div style="font-size:11px;color:var(--text-muted);">Send USDC to DEX:</div>
+                        <div style="font-family:monospace;font-size:13px;color:var(--accent);word-break:break-all;" id="usdcRecipientAddress">DEX address (auto-generated)</div>
+                    </div>
+                    <div class="input-group"><label>Your USDC Sender Address</label><input type="text" id="usdcSenderAddress" class="input-field" placeholder="Enter your USDC address"></div>
+                    <button class="btn btn-success" id="verifyUsdcBtn" style="display:none;">Verify USDC Payment</button>
+                </div>
+
+                <div id="stripeContainer" class="hidden" style="margin-top:10px;"></div>
+                <button class="btn btn-success" id="buyBtn" style="display:none;">Buy MCX</button>
+                <div id="buyStatus" class="payment-status"></div>
+            </div>
+        </div>
+
+        <!-- SUB PAGE: Send -->
+        <div class="sub-page" id="sub-send">
+            <button class="back-btn" onclick="closeSubPage()">← Back</button>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">📤</span> Send MCX</div>
+                <div class="input-group"><label>Recipient Username</label><input type="text" id="sendTo" class="input-field" placeholder="Enter username"></div>
+                <div class="input-group"><label>Amount</label><input type="number" id="sendAmount" class="input-field" placeholder="0" min="0.01" step="0.01"></div>
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Fee: 0.6% (min 1 MCX) → goes to validators</div>
+                <button class="btn btn-primary" id="sendBtn">Send MCX</button>
+                <div id="sendResult" class="mt-8 text-center text-muted" style="font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- SUB PAGE: Stake -->
+        <div class="sub-page" id="sub-stake">
+            <button class="back-btn" onclick="closeSubPage()">← Back</button>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">📊</span> Stake / Unstake</div>
+                <div class="input-group"><label>Amount</label><input type="number" id="stakeAmount" class="input-field" placeholder="0" min="1"></div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="stakeBtn">Stake</button>
+                    <button class="btn btn-secondary" id="unstakeBtn">Unstake</button>
+                </div>
+                <div id="stakeResult" class="mt-8 text-center text-muted" style="font-size:12px;"></div>
+            </div>
+        </div>
+
+        <!-- SUB PAGE: Nodes -->
+        <div class="sub-page" id="sub-nodes">
+            <button class="back-btn" onclick="closeSubPage()">← Back</button>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">📡</span> Your Nodes</div>
+                <div id="nodesList"><div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">Loading your nodes...</div></div>
+            </div>
+        </div>
+
+        <!-- SUB PAGE: Top -->
+        <div class="sub-page" id="sub-top">
+            <button class="back-btn" onclick="closeSubPage()">← Back</button>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">🏆</span> Top Stakers</div>
+                <div id="subTopStakers" style="font-size:12px;">Loading...</div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span class="title-icon">🛒</span> Top Buyers</div>
+                <div id="subTopBuyers" style="font-size:12px;">Loading...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header"><span class="modal-title" id="modalTitle">Modal</span><button class="modal-close" id="modalClose">×</button></div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+    
+// ================================================================
+    // CONFIGURATION
+    // ================================================================
+
+    const DEFAULT_CONFIG = {
+        nodeUrl: 'ws://101.127.80.48:8080',
+        stripeKey: '',
+        ducoAddress: 'XAVER_KENG_XUAN_YI'
+    };
+
+    function getConfig() {
+        try {
+            const saved = localStorage.getItem('microcore_config_v2');
+            if (saved) {
+                const config = JSON.parse(saved);
+                if (config.nodeUrl && config.nodeUrl !== '') return config;
+            }
+        } catch (e) {}
+        return DEFAULT_CONFIG;
+    }
+
+    function saveConfigToStorage(nodeUrl, stripeKey, ducoAddress) {
+        localStorage.setItem('microcore_config_v2', JSON.stringify({
+            nodeUrl, stripeKey, ducoAddress
+        }));
+    }
+
+    let CONFIG = getConfig();
+
+    // ================================================================
+    // THEME
+    // ================================================================
+    function setTheme(theme) {
+        const root = document.documentElement;
+        if (theme === 'light') {
+            root.style.setProperty('--bg-primary', '#f1f5f9');
+            root.style.setProperty('--bg-secondary', '#e2e8f0');
+            root.style.setProperty('--bg-card', '#ffffff');
+            root.style.setProperty('--bg-input', '#f8fafc');
+            root.style.setProperty('--text-primary', '#0f172a');
+            root.style.setProperty('--text-secondary', '#475569');
+            root.style.setProperty('--text-muted', '#94a3b8');
+            root.style.setProperty('--border-color', '#cbd5e1');
+            localStorage.setItem('microcore_theme', 'light');
+        } else {
+            root.style.setProperty('--bg-primary', '#0a0e1a');
+            root.style.setProperty('--bg-secondary', '#111827');
+            root.style.setProperty('--bg-card', '#1a2332');
+            root.style.setProperty('--bg-input', '#0f172a');
+            root.style.setProperty('--text-primary', '#f1f5f9');
+            root.style.setProperty('--text-secondary', '#94a3b8');
+            root.style.setProperty('--text-muted', '#64748b');
+            root.style.setProperty('--border-color', '#1e293b');
+            localStorage.setItem('microcore_theme', 'dark');
+        }
+    }
+
+    const savedTheme = localStorage.getItem('microcore_theme') || 'dark';
+    setTheme(savedTheme);
+
+    // ================================================================
+    // STATE
+    // ================================================================
+    let state = {
+        user: null, wallet: null, balance: 0, staked: 0, level: 1, mined: 0, missed: 0,
+        uptime: 0, webUptime: 0, mining: false, connected: false, transactions: [],
+        miners: [], allMiners: [], nodes: [], peers: [], selectedPayment: null,
+        lpShares: 0, lpProvided: 0, lpFees: 0, pools: [], reconnecting: false,
+        reconnectAttempts: 0, mcxPrice: 0.01
+    };
+
+    let ws = null, miningInterval = null, challengeTimeout = null;
+    let reconnectTimeout = null, heartbeatInterval = null, stripe = null;
+
+    // ================================================================
+    // SUB PAGE NAVIGATION
+    // ================================================================
+    function openSubPage(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+        const sub = document.getElementById('sub-' + page);
+        if (sub) sub.classList.add('active');
+    }
+
+    function closeSubPage() {
+        document.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-home').classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.querySelector('.nav-item[data-page="home"]').classList.add('active');
+    }
+
+    // ================================================================
+    // UTILITY
+    // ================================================================
+    async function sha256(message) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(message);
+        const hash = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function getWallets() { try { return JSON.parse(localStorage.getItem('microcore_wallets_v2') || '{}'); } catch { return {}; } }
+    function saveWallets(wallets) { localStorage.setItem('microcore_wallets_v2', JSON.stringify(wallets)); }
+    function getWallet(username) { const wallets = getWallets(); return wallets[username] || null; }
+    function saveWallet(username, data) { const wallets = getWallets(); wallets[username] = data; saveWallets(wallets); }
+
+    function toast(msg, isError = false) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.borderColor = isError ? 'var(--danger)' : 'var(--success)';
+        el.style.color = isError ? 'var(--danger)' : 'var(--text-primary)';
+        el.classList.add('show');
+        clearTimeout(el._timeout);
+        el._timeout = setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function formatNumber(n) {
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+        return n.toFixed(2);
+    }
+
+    // ================================================================
+    // ENCRYPTION
+    // ================================================================
+    async function encryptPrivateKey(privateKey, password) {
+        const encoder = new TextEncoder();
+        const salt = encoder.encode('microcore_salt_v2');
+        const keyMaterial = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+        const derivedKey = await crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+            keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+        );
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, derivedKey, encoder.encode(privateKey));
+        return {
+            iv: Array.from(iv).map(b => b.toString(16).padStart(2, '0')).join(''),
+            data: Array.from(new Uint8Array(encrypted)).map(b => b.toString(16).padStart(2, '0')).join('')
+        };
+    }
+
+    async function decryptPrivateKey(encrypted, password) {
+        const encoder = new TextEncoder();
+        const salt = encoder.encode('microcore_salt_v2');
+        const keyMaterial = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+        const derivedKey = await crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+            keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+        );
+        const iv = new Uint8Array(encrypted.iv.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+        const data = new Uint8Array(encrypted.data.match(/.{1,2}/g).map(b => parseInt(b, 16)));
+        const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, derivedKey, data);
+        return new TextDecoder().decode(decrypted);
+    }
+
+    // ================================================================
+    // WEBSOCKET
+    // ================================================================
+    function connectWebSocket() {
+        if (!CONFIG.nodeUrl || CONFIG.nodeUrl === '') {
+            toast('Node URL not configured', true);
+            return;
+        }
+        if (ws && ws.readyState === WebSocket.OPEN) return;
+        if (ws && ws.readyState === WebSocket.CONNECTING) return;
+        if (state.reconnecting && state.reconnectAttempts >= 10) {
+            toast('Max reconnection attempts. Please refresh.', true);
+            return;
+        }
+
+        try {
+            ws = new WebSocket(CONFIG.nodeUrl);
+            ws.onopen = () => {
+                state.connected = true;
+                state.reconnecting = false;
+                state.reconnectAttempts = 0;
+                updateConnectionStatus(true);
+                toast('Connected to node');
+                if (state.user) registerMiner();
+                requestData();
+                startHeartbeat();
+            };
+            ws.onmessage = (e) => {
+                try { handleMessage(JSON.parse(e.data)); } catch (err) { console.error('Parse error:', err); }
+            };
+            ws.onclose = () => {
+                state.connected = false;
+                updateConnectionStatus(false);
+                stopHeartbeat();
+                if (state.mining) toast('Disconnected. Reconnecting...', true);
+                if (state.user) scheduleReconnect();
+            };
+            ws.onerror = (err) => {
+                console.error('WebSocket error:', err);
+                if (state.mining) toast('Connection error', true);
+            };
+        } catch (e) {
+            toast('Connection error: ' + e.message, true);
+            if (state.user) scheduleReconnect();
+        }
+    }
+
+    function scheduleReconnect() {
+        if (state.reconnecting) return;
+        state.reconnecting = true;
+        state.reconnectAttempts++;
+        const delay = Math.min(3000 * Math.pow(1.5, state.reconnectAttempts - 1), 30000);
+        toast(`Reconnecting in ${Math.round(delay/1000)}s...`, true);
+        clearTimeout(reconnectTimeout);
+        reconnectTimeout = setTimeout(() => { state.reconnecting = false; connectWebSocket(); }, delay);
+    }
+
+    function startHeartbeat() {
+        stopHeartbeat();
+        heartbeatInterval = setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "ping", timestamp: Date.now() }));
+            }
+        }, 30000);
+    }
+
+    function stopHeartbeat() { if (heartbeatInterval) { clearInterval(heartbeatInterval); heartbeatInterval = null; } }
+
+    function sendWebSocket(data) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify(data));
+            return true;
+        }
+        return false;
+    }
+
+    function registerMiner() {
+        if (!state.user || !state.wallet) return;
+        sendWebSocket({
+            type: "register",
+            validator_id: state.wallet.address,
+            username: state.user,
+            public_key: state.wallet.publicKey || state.wallet.address,
+            wallet: state.wallet.address,
+            stake: state.staked || 100,
+            level: state.level || 1,
+            rewards: 0,
+            blocks: 0,
+            uptime: state.uptime || 0,
+            miner_type: "web",
+            timestamp: Date.now() / 1000,
+            signature: "web_miner_" + Date.now()
+        });
+    }
+
+    function requestData() {
+        if (!state.user) return;
+        sendWebSocket({ type: "get_balance", wallet: state.wallet.address });
+        sendWebSocket({ type: "get_miners" });
+        sendWebSocket({ type: "get_nodes" });
+        sendWebSocket({ type: "get_top_stakers" });
+        sendWebSocket({ type: "get_top_buyers" });
+        sendWebSocket({ type: "get_status" });
+        sendWebSocket({ type: "get_pools" });
+    }
+
+    // ================================================================
+    // MESSAGE HANDLER
+    // ================================================================
+    function handleMessage(msg) {
+        switch (msg.type) {
+            case "balance":
+                state.balance = msg.balance || 0;
+                state.staked = msg.staked || 0;
+                updateUI();
+                break;
+            case "status":
+                if (msg.data) {
+                    document.getElementById('blockInfo').textContent = 'Block: ' + (msg.data.block_id || '--');
+                    state.level = msg.data.max_level || 1;
+                    document.getElementById('peerCount').textContent = 'Peers: ' + (msg.data.peers || 0);
+                    updateUI();
+                }
+                break;
+            case "miners":
+                state.allMiners = msg.miners || [];
+                renderAllMiners();
+                renderMyMiners();
+                break;
+            case "nodes":
+                state.nodes = msg.nodes || [];
+                renderNodes();
+                break;
+            case "top_stakers":
+                renderTopStakers(msg.stakers || []);
+                break;
+            case "top_buyers":
+                renderBuyerStats(msg.buyers || []);
+                break;
+            case "pools": state.pools = msg.pools || [];
+                renderPools(); break;
+            case "staking_confirmed":
+                if (msg.success) {
+                    state.staked = msg.staked || state.staked;
+                    state.balance = msg.balance || state.balance;
+                    state.level = msg.level || state.level;
+                    toast('Stake updated: ' + (msg.staked || 0) + ' MCX');
+                    addTransaction('stake', msg.amount || 0, 'confirmed');
+                    updateUI();
+                    requestData();
+                } else {
+                    toast('Stake failed: ' + (msg.error || 'Unknown error'), true);
+                }
+                document.getElementById('stakeResult').textContent = '';
+                document.getElementById('stakeBtn').disabled = false;
+                document.getElementById('unstakeBtn').disabled = false;
+                break;
+            case "send_result":
+                if (msg.success) {
+                    state.balance -= msg.amount;
+                    toast('Sent ' + msg.amount + ' MCX to ' + msg.to);
+                    addTransaction('send', -msg.amount, 'confirmed', { to: msg.to, hash: msg.tx_hash });
+                    updateUI();
+                    requestData();
+                } else {
+                    toast('Send failed: ' + (msg.error || 'Unknown error'), true);
+                }
+                document.getElementById('sendResult').textContent = '';
+                document.getElementById('sendBtn').disabled = false;
+                break;
+            case "swap_result":
+                if (msg.success) {
+                    toast('Swap completed! Received ' + msg.data.out.toFixed(6));
+                    addTransaction('swap', msg.data.amount_in || 0, 'confirmed', {
+                        from: msg.data.from_token,
+                        to: msg.data.to_token,
+                        out: msg.data.out
+                    });
+                    requestData();
+                } else {
+                    toast('Swap failed: ' + (msg.data || 'Unknown error'), true);
+                }
+                document.getElementById('swapResult').textContent = '';
+                document.getElementById('swapBtn').disabled = false;
+                break;
+            case "swap_quote":
+                if (msg.data && !msg.data.error) {
+                    document.getElementById('swapOutput').textContent = msg.data.out ? msg.data.out.toFixed(6) : '0.00';
+                    document.getElementById('swapFee').textContent = (msg.data.fee || 0) + ' MCX';
+                    document.getElementById('swapRoute').textContent = msg.data.type || 'Own Pool';
+                } else {
+                    document.getElementById('swapOutput').textContent = 'Error';
+                    document.getElementById('swapFee').textContent = '--';
+                    document.getElementById('swapRoute').textContent = msg.data?.error || 'Failed';
+                }
+                break;
+            case "liquidity_result":
+                if (msg.success) {
+                    toast('Liquidity added! LP shares: ' + msg.data.lp_shares.toFixed(4));
+                    addTransaction('liquidity_add', msg.data.amount_a || 0, 'confirmed', {
+                        pool: msg.data.pool_id || 'pool',
+                        lp_shares: msg.data.lp_shares
+                    });
+                    requestData();
+                } else {
+                    toast('Liquidity failed: ' + (msg.data || 'Unknown error'), true);
+                }
+                document.getElementById('lpResult').textContent = '';
+                document.getElementById('lpAddBtn').disabled = false;
+                break;
+            case "stripe_payment_intent":
+                if (msg.data && msg.data.success) {
+                    handleStripePayment(msg.data);
+                } else {
+                    toast('Payment error: ' + (msg.data?.error || 'Unknown'), true);
+                    document.getElementById('buyStatus').textContent = '❌ Error: ' + (msg.data?.error || 'Unknown');
+                    document.getElementById('buyStatus').className = 'payment-status error';
+                }
+                document.getElementById('buyBtn').disabled = false;
+                break;
+            case "crypto_payment_instructions":
+                if (msg.data && msg.data.success) {
+                    showCryptoPayment(msg.data);
+                } else {
+                    toast('Crypto payment error: ' + (msg.data?.error || 'Unknown'), true);
+                    document.getElementById('buyStatus').textContent = '❌ Error: ' + (msg.data?.error || 'Unknown');
+                    document.getElementById('buyStatus').className = 'payment-status error';
+                }
+                document.getElementById('buyBtn').disabled = false;
+                break;
+            case "duco_result":
+                document.getElementById('verifyDucoBtn').disabled = false;
+                if (msg.data && msg.data.success) {
+                    document.getElementById('ducoStatus').className = 'payment-status success';
+                    document.getElementById('ducoStatus').innerHTML =
+                        `✅ ${msg.data.message}<br><small>TXID: ${msg.data.txid}<br>${msg.data.duco_amount} DUCO → ${msg.data.mcx_amount} MCX</small>`;
+                    toast('✅ ' + msg.data.message);
+                    state.balance = (state.balance || 0) + msg.data.mcx_amount;
+                    addTransaction('duco_buy', msg.data.mcx_amount || 0, 'confirmed', {
+                        duco_amount: msg.data.duco_amount,
+                        txid: msg.data.txid,
+                        duco_username: msg.data.duco_username
+                    });
+                    updateUI();
+                    requestData();
+                } else {
+                    document.getElementById('ducoStatus').className = 'payment-status error';
+                    document.getElementById('ducoStatus').textContent = '❌ ' + (msg.data?.error || 'Verification failed');
+                    toast('❌ ' + (msg.data?.error || 'Verification failed'), true);
+                }
+                break;
+            case "payment_check":
+                if (msg.data && msg.data.success) {
+                    toast('✅ Payment verified! +' + msg.data.mcx_amount + ' MCX credited!');
+                    requestData();
+                    document.getElementById('buyStatus').textContent =
+                        '✅ Payment verified! ' + msg.data.mcx_amount + ' MCX credited!';
+                    document.getElementById('buyStatus').className = 'payment-status success';
+                    addTransaction('buy', msg.data.mcx_amount || 0, 'confirmed');
+                } else {
+                    toast('⏳ Payment not yet received. Please wait.', true);
+                    document.getElementById('buyStatus').textContent = '⏳ Payment not yet received. Please wait...';
+                    document.getElementById('buyStatus').className = 'payment-status pending';
+                }
+                break;
+            case "peers": state.peers = msg.peers || [];
+                document.getElementById('peerCount').textContent = 'Peers: ' + state.peers.length;
+                break;
+            case "challenge":
+                if (state.mining) handleChallenge(msg);
+                break;
+            case "block_accepted":
+                if (state.mining) {
+                    state.mined = (state.mined || 0) + 1;
+                    state.balance = (state.balance || 0) + (msg.reward || 0);
+                    addTransaction('block_reward', msg.reward || 0, 'confirmed', { block: msg.block_id });
+                    updateUI();
+                    addLog('Block ' + msg.block_id + ' accepted! +' + (msg.reward || 0) + ' MCX', 'success');
+                }
+                break;
+            case "block_rejected":
+                if (state.mining) { state.missed = (state.missed || 0) + 1;
+                    updateUI();
+                    addLog('Block rejected', 'error'); }
+                break;
+            case "buyer_stats": renderBuyerStats(msg.buyers || []); break;
+            case "ping": sendWebSocket({ type: "pong", timestamp: Date.now() }); break;
+            case "pong": break;
+            case "error": toast('Error: ' + (msg.message || 'Unknown'), true); break;
+            default: console.log('Unhandled message:', msg.type);
+        }
+    }
+
+    // ================================================================
+    // CHALLENGE HANDLER
+    // ================================================================
+    async function handleChallenge(msg) {
+        const challenge = msg.challenge;
+        const blockId = msg.block_id;
+        if (!state.wallet) return;
+        const sig = await sha256(state.wallet.privateKey + challenge + state.wallet.address + blockId);
+        sendWebSocket({
+            type: "block_signature",
+            validator_id: state.wallet.address,
+            username: state.user,
+            challenge: challenge,
+            signature: sig,
+            block_id: blockId,
+            stake: state.staked || 100,
+            level: state.level || 1,
+            miner_type: "web",
+            timestamp: Date.now() / 1000
+        });
+        addLog('Signed block ' + blockId, 'info');
+        if (challengeTimeout) clearTimeout(challengeTimeout);
+        challengeTimeout = setTimeout(() => {
+            if (state.mining) {
+                addLog('Missed block ' + blockId, 'error');
+                state.missed = (state.missed || 0) + 1;
+                updateUI();
+            }
+        }, 2500);
+    }
+
+    // ================================================================
+    // PAYMENT HANDLING
+    // ================================================================
+    let selectedPayment = null;
+
+    function selectPayment(method) {
+        selectedPayment = method;
+        document.querySelectorAll('.payment-method').forEach(el => {
+            el.classList.toggle('selected', el.dataset.method === method);
+        });
+        document.getElementById('paymentMethodDisplay').textContent = 'Selected: ' + method.toUpperCase();
+
+        document.getElementById('ducoSection').classList.add('hidden');
+        document.getElementById('btcSection').classList.add('hidden');
+        document.getElementById('ethSection').classList.add('hidden');
+        document.getElementById('usdcSection').classList.add('hidden');
+        document.getElementById('stripeContainer').style.display = 'none';
+        document.getElementById('buyBtn').style.display = 'none';
+        document.getElementById('verifyDucoBtn').style.display = 'none';
+        document.getElementById('verifyBtcBtn').style.display = 'none';
+        document.getElementById('verifyEthBtn').style.display = 'none';
+        document.getElementById('verifyUsdcBtn').style.display = 'none';
+
+        if (method === 'duco') {
+            document.getElementById('ducoSection').classList.remove('hidden');
+            document.getElementById('ducoAddressText').textContent = CONFIG.ducoAddress || 'Not configured';
+            document.getElementById('verifyDucoBtn').style.display = 'block';
+            document.getElementById('buyStatus').className = 'payment-status';
+            document.getElementById('buyStatus').textContent = '';
+        } else if (method === 'stripe') {
+            document.getElementById('stripeContainer').style.display = 'block';
+            document.getElementById('buyBtn').style.display = 'block';
+            document.getElementById('buyBtn').textContent = '💳 Buy with Credit Card';
+            document.getElementById('buyStatus').className = 'payment-status';
+            document.getElementById('buyStatus').textContent = '';
+        } else if (method === 'btc') {
+            document.getElementById('btcSection').classList.remove('hidden');
+            document.getElementById('btcRecipientAddress').textContent = 'DEX address (auto-generated)';
+            document.getElementById('verifyBtcBtn').style.display = 'block';
+            document.getElementById('buyStatus').className = 'payment-status';
+            document.getElementById('buyStatus').textContent = '';
+        } else if (method === 'eth') {
+            document.getElementById('ethSection').classList.remove('hidden');
+            document.getElementById('ethRecipientAddress').textContent = 'DEX address (auto-generated)';
+            document.getElementById('verifyEthBtn').style.display = 'block';
+            document.getElementById('buyStatus').className = 'payment-status';
+            document.getElementById('buyStatus').textContent = '';
+        } else if (method === 'usdc') {
+            document.getElementById('usdcSection').classList.remove('hidden');
+            document.getElementById('usdcRecipientAddress').textContent = 'DEX address (auto-generated)';
+            document.getElementById('verifyUsdcBtn').style.display = 'block';
+            document.getElementById('buyStatus').className = 'payment-status';
+            document.getElementById('buyStatus').textContent = '';
+        }
+    }
+
+    // DUCO
+    document.getElementById('verifyDucoBtn').addEventListener('click', function() {
+        const username = document.getElementById('ducoUsername').value.trim();
+        const txid = document.getElementById('ducoTxid').value.trim();
+        const txTime = parseFloat(document.getElementById('ducoTime').value);
+        const amount = parseFloat(document.getElementById('ducoAmount').value);
+        if (!CONFIG.ducoAddress) { toast('DUCO address not configured.', true); return; }
+        if (!username) { toast('Enter your DUCO username', true); return; }
+        if (!txid) { toast('Enter DUCO TXID', true); return; }
+        if (!txTime || txTime <= 0) { toast('Enter valid transaction time', true); return; }
+        if (!amount || amount <= 0) { toast('Enter valid DUCO amount', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        document.getElementById('ducoStatus').className = 'payment-status pending';
+        document.getElementById('ducoStatus').textContent = '⏳ Verifying...';
+        this.disabled = true;
+        sendWebSocket({ type: "verify_duco", wallet: state.wallet.address, duco_username: username, txid: txid,
+            tx_time: txTime, amount: amount });
+    });
+
+    // BTC
+    document.getElementById('verifyBtcBtn').addEventListener('click', function() {
+        const senderAddress = document.getElementById('btcSenderAddress').value.trim();
+        const usdAmount = parseFloat(document.getElementById('buyUsdInput').value);
+        if (!senderAddress) { toast('Enter your BTC sender address', true); return; }
+        if (!usdAmount || usdAmount <= 0) { toast('Enter USD amount', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        document.getElementById('buyStatus').className = 'payment-status pending';
+        document.getElementById('buyStatus').textContent = '⏳ Checking BTC payment...';
+        this.disabled = true;
+        sendWebSocket({ type: "buy_mcx_crypto", wallet: state.wallet.address, username: state.user, usd_amount: usdAmount,
+            method: "btc", sender_address: senderAddress });
+    });
+
+    // ETH
+    document.getElementById('verifyEthBtn').addEventListener('click', function() {
+        const senderAddress = document.getElementById('ethSenderAddress').value.trim();
+        const usdAmount = parseFloat(document.getElementById('buyUsdInput').value);
+        if (!senderAddress) { toast('Enter your ETH sender address', true); return; }
+        if (!usdAmount || usdAmount <= 0) { toast('Enter USD amount', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        document.getElementById('buyStatus').className = 'payment-status pending';
+        document.getElementById('buyStatus').textContent = '⏳ Checking ETH payment...';
+        this.disabled = true;
+        sendWebSocket({ type: "buy_mcx_crypto", wallet: state.wallet.address, username: state.user, usd_amount: usdAmount,
+            method: "eth", sender_address: senderAddress });
+    });
+
+    // USDC
+    document.getElementById('verifyUsdcBtn').addEventListener('click', function() {
+        const senderAddress = document.getElementById('usdcSenderAddress').value.trim();
+        const usdAmount = parseFloat(document.getElementById('buyUsdInput').value);
+        if (!senderAddress) { toast('Enter your USDC sender address', true); return; }
+        if (!usdAmount || usdAmount <= 0) { toast('Enter USD amount', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        document.getElementById('buyStatus').className = 'payment-status pending';
+        document.getElementById('buyStatus').textContent = '⏳ Checking USDC payment...';
+        this.disabled = true;
+        sendWebSocket({ type: "buy_mcx_crypto", wallet: state.wallet.address, username: state.user, usd_amount: usdAmount,
+            method: "usdc", sender_address: senderAddress });
+    });
+
+    // STRIPE
+    document.getElementById('buyBtn').addEventListener('click', function() {
+        const usdAmount = parseFloat(document.getElementById('buyUsdInput').value);
+        if (!usdAmount || usdAmount <= 0) { toast('Enter valid USD amount', true); return; }
+        if (!selectedPayment || selectedPayment !== 'stripe') { toast('Select Stripe payment method', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        if (!CONFIG.stripeKey) { toast('Stripe not configured.', true); return; }
+        document.getElementById('buyBtn').disabled = true;
+        document.getElementById('buyStatus').className = 'payment-status pending';
+        document.getElementById('buyStatus').textContent = '⏳ Processing...';
+        sendWebSocket({ type: "buy_mcx_stripe", wallet: state.wallet.address, username: state.user, usd_amount: usdAmount });
+    });
+
+    function handleStripePayment(data) {
+        if (!stripe) {
+            if (!CONFIG.stripeKey) { toast('Stripe not configured', true); return; }
+            stripe = Stripe(CONFIG.stripeKey);
+        }
+        if (data.client_secret) {
+            stripe.confirmPayment({ elements: null, clientSecret: data.client_secret, confirmParams: { return_url: window
+                        .location.href } })
+                .then(function(result) {
+                    if (result.error) {
+                        toast('Payment error: ' + result.error.message, true);
+                        document.getElementById('buyStatus').textContent = '❌ Error: ' + result.error.message;
+                        document.getElementById('buyStatus').className = 'payment-status error';
+                        document.getElementById('buyBtn').disabled = false;
+                    }
+                });
+        } else if (data.redirect_url) {
+            window.location.href = data.redirect_url;
+        } else {
+            toast('Payment processing error', true);
+            document.getElementById('buyBtn').disabled = false;
+        }
+    }
+
+    function showCryptoPayment(data) {
+        const method = data.method.toUpperCase();
+        const mcxAmount = data.mcx_amount;
+        const paymentId = data.payment_id;
+        const senderAddress = data.sender_address;
+        document.getElementById('buyStatus').innerHTML =
+            `
+            <div style="text-align:center;padding:12px;">
+                <div style="font-size:13px;font-weight:600;">Payment Initiated</div>
+                <div style="font-size:11px;color:var(--text-muted);">Sending from: <strong>${senderAddress}</strong></div>
+                <div style="font-size:11px;color:var(--text-muted);">You will receive: <strong>${mcxAmount} MCX</strong></div>
+                <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">Payment ID: ${paymentId}</div>
+                <button class="btn btn-primary mt-8" onclick="checkCryptoPayment('${paymentId}','${data.method}',${data.usd_amount},'${senderAddress}')">Check Payment</button>
+            </div>
+        `;
+        document.getElementById('buyStatus').className = 'payment-status pending';
+    }
+
+    window.checkCryptoPayment = function(paymentId, method, usdAmount, senderAddress) {
+        const expectedAmount = usdAmount / state.mcxPrice;
+        sendWebSocket({ type: "check_crypto_payment", payment_id: paymentId, method: method,
+            expected_amount: expectedAmount, sender_address: senderAddress });
+        document.getElementById('buyStatus').textContent = '⏳ Checking payment...';
+        document.getElementById('buyStatus').className = 'payment-status pending';
+    };
+
+    // ================================================================
+    // LIQUIDITY
+    // ================================================================
+    document.getElementById('lpAddBtn').addEventListener('click', function() {
+        const poolId = document.getElementById('lpPool').value;
+        const mcxAmount = parseFloat(document.getElementById('lpMcaAmount').value);
+        const tokenAmount = parseFloat(document.getElementById('lpTokenAmount').value);
+        const walletAddr = document.getElementById('lpWalletAddress').value;
+        if (!mcxAmount || mcxAmount <= 0 || !tokenAmount || tokenAmount <= 0) { toast('Enter valid amounts', true); return; }
+        if (!walletAddr) { toast('Enter your external wallet address', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        sendWebSocket({ type: "add_liquidity", wallet: state.wallet.address, pool_id: poolId, amount_a: mcxAmount,
+            amount_b: tokenAmount, wallet_address: walletAddr });
+        document.getElementById('lpResult').textContent = '⏳ Verifying on-chain balance...';
+        this.disabled = true;
+    });
+
+    document.getElementById('lpRemoveBtn').addEventListener('click', function() {
+        const lpShares = parseFloat(document.getElementById('lpRemoveAmount').value);
+        if (!lpShares || lpShares <= 0) { toast('Enter valid LP shares amount', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        sendWebSocket({ type: "remove_liquidity", wallet: state.wallet.address, pool_id: document.getElementById('lpPool')
+                .value, lp_shares: lpShares });
+        document.getElementById('lpRemoveResult').textContent = '⏳ Processing...';
+        this.disabled = true;
+    });
+
+    // ================================================================
+    // STAKING
+    // ================================================================
+    document.getElementById('stakeBtn').addEventListener('click', function() {
+        const amount = parseFloat(document.getElementById('stakeAmount').value);
+        if (!amount || amount <= 0) { toast('Enter valid amount', true); return; }
+        if (amount > state.balance) { toast('Insufficient balance. You have ' + state.balance + ' MCX', true); return; }
+        if (!state.user) { toast('Please login first', true); return; }
+        sendWebSocket({ type: "stake", wallet: state.user, amount: amount });
+        document.getElementById('stakeResult').textContent = '⏳ Staking ' + amount + ' MCX...';
+        this.disabled = true;
+    });
+
+    document.getElementById('unstakeBtn').addEventListener('click', function() {
+        const amount = parseFloat(document.getElementById('stakeAmount').value);
+        if (!amount || amount <= 0) { toast('Enter valid amount', true); return; }
+        if (amount > state.staked) { toast('Insufficient staked. You have ' + state.staked + ' MCX', true); return; }
+        if (!state.user) { toast('Please login first', true); return; }
+        sendWebSocket({ type: "unstake", wallet: state.user, amount: amount });
+        document.getElementById('stakeResult').textContent = '⏳ Unstaking ' + amount + ' MCX...';
+        this.disabled = true;
+    });
+
+    // ================================================================
+    // SEND
+    // ================================================================
+    document.getElementById('sendBtn').addEventListener('click', function() {
+        const to = document.getElementById('sendTo').value.trim();
+        const amount = parseFloat(document.getElementById('sendAmount').value);
+        if (!to) { toast('Enter recipient username', true); return; }
+        if (!amount || amount <= 0) { toast('Enter valid amount', true); return; }
+        if (amount > state.balance) { toast('Insufficient balance. You have ' + state.balance + ' MCX', true); return; }
+        if (!state.user) { toast('Please login first', true); return; }
+        sendWebSocket({ type: "send", from: state.user, to: to, amount: amount });
+        document.getElementById('sendResult').textContent = '⏳ Sending ' + amount + ' MCX to ' + to + '...';
+        this.disabled = true;
+    });
+
+    // ================================================================
+    // SWAP
+    // ================================================================
+    document.getElementById('swapAmount').addEventListener('input', getSwapQuote);
+    document.getElementById('swapFrom').addEventListener('change', getSwapQuote);
+    document.getElementById('swapTo').addEventListener('change', getSwapQuote);
+
+    function getSwapQuote() {
+        const from = document.getElementById('swapFrom').value;
+        const to = document.getElementById('swapTo').value;
+        const amount = parseFloat(document.getElementById('swapAmount').value);
+        if (!amount || amount <= 0) { document.getElementById('swapOutput').textContent = '0.00'; return; }
+        if (!state.wallet) return;
+        sendWebSocket({ type: "swap_quote", from_token: from, to_token: to, amount: amount });
+    }
+
+    document.getElementById('swapBtn').addEventListener('click', function() {
+        const from = document.getElementById('swapFrom').value;
+        const to = document.getElementById('swapTo').value;
+        const amount = parseFloat(document.getElementById('swapAmount').value);
+        if (!amount || amount <= 0) { toast('Enter valid amount', true); return; }
+        if (!state.wallet) { toast('Please login first', true); return; }
+        sendWebSocket({ type: "execute_swap", wallet: state.wallet.address, from_token: from, to_token: to, amount: amount,
+            fee_mcx: 5 });
+        document.getElementById('swapResult').textContent = '⏳ Swapping...';
+        this.disabled = true;
+    });
+
+    // ================================================================
+    // MINING
+    // ================================================================
+    document.getElementById('miningToggle').addEventListener('click', function() {
+        state.mining = !state.mining;
+        this.classList.toggle('active', state.mining);
+        document.getElementById('miningStatus').textContent = state.mining ? '🟢 Mining Active' : '🔴 Stopped';
+        if (state.mining) startMining();
+        else stopMining();
+    });
+
+    function startMining() {
+        addLog('Web mining started', 'info');
+        state.mining = true;
+        if (miningInterval) clearInterval(miningInterval);
+        miningInterval = setInterval(() => {
+            if (state.mining) { state.webUptime = (state.webUptime || 0) + 1;
+                state.uptime = (state.uptime || 0) + 1;
+                updateUptimeDisplay(); }
+        }, 1000);
+        registerMiner();
+        if (!state.connected) connectWebSocket();
+    }
+
+    function stopMining() {
+        addLog('Web mining stopped', 'info');
+        state.mining = false;
+        if (miningInterval) { clearInterval(miningInterval);
+            miningInterval = null; }
+    }
+
+    function updateUptimeDisplay() {
+        const hours = (state.webUptime || 0) / 3600;
+        const percent = Math.min((hours / 24) * 100, 100);
+        document.getElementById('webUptimeText').textContent = hours.toFixed(1) + ' / 24h';
+        document.getElementById('webUptimeFill').style.width = percent + '%';
+    }
+
+    function addLog(msg, type = 'info') {
+        const logBox = document.getElementById('miningLog');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const time = new Date().toLocaleTimeString();
+        const className = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : 'log-info';
+        entry.innerHTML = `<span style="color:var(--text-muted);">[${time}]</span> <span class="${className}">${msg}</span>`;
+        logBox.appendChild(entry);
+        logBox.scrollTop = logBox.scrollHeight;
+        while (logBox.children.length > 50) logBox.removeChild(logBox.firstChild);
+    }
+    document.getElementById('clearLogBtn').addEventListener('click', function() {
+        document.getElementById('miningLog').innerHTML = '';
+        addLog('Log cleared', 'info');
+    });
+
+    // ================================================================
+    // NAVIGATION
+    // ================================================================
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', function() {
+            document.querySelectorAll('.sub-page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            const page = this.dataset.page;
+            document.getElementById('page-' + page).classList.add('active');
+        });
+    });
+
+    // ================================================================
+    // SETTINGS
+    // ================================================================
+    document.getElementById('openSettingsBtn').addEventListener('click', function() {
+        loadConfigIntoForm();
+        document.getElementById('settingsModal').classList.add('active');
+    });
+    document.getElementById('settingsModalClose').addEventListener('click', function() {
+        document.getElementById('settingsModal').classList.remove('active');
+    });
+    document.getElementById('settingsModal').addEventListener('click', function(e) {
+        if (e.target === this) document.getElementById('settingsModal').classList.remove('active');
+    });
+
+    document.getElementById('saveConfigBtn').addEventListener('click', function() {
+        const nodeUrl = document.getElementById('configNodeUrl').value.trim();
+        const stripeKey = document.getElementById('configStripeKey').value.trim();
+        const ducoAddress = document.getElementById('configDucoAddress').value.trim();
+
+        if (!nodeUrl) { document.getElementById('configStatus').textContent = '⚠️ Node URL required';
+            document.getElementById('configStatus').style.color = 'var(--danger)'; return; }
+        if (!ducoAddress) { document.getElementById('configStatus').textContent = '⚠️ DUCO address required';
+            document.getElementById('configStatus').style.color = 'var(--danger)'; return; }
+        if (!nodeUrl.startsWith('ws://') && !nodeUrl.startsWith('wss://')) {
+            document.getElementById('configStatus').textContent = '⚠️ URL must start with ws:// or wss://';
+            document.getElementById('configStatus').style.color = 'var(--danger)'; return;
+        }
+
+        saveConfigToStorage(nodeUrl, stripeKey, ducoAddress);
+        CONFIG = getConfig();
+        document.getElementById('configStatus').textContent = '✅ Settings saved!';
+        document.getElementById('configStatus').style.color = 'var(--success)';
+        toast('Settings saved!');
+        document.getElementById('settingsModal').classList.remove('active');
+
+        document.getElementById('ducoAddressText').textContent = CONFIG.ducoAddress || 'Not configured';
+
+        if (state.user) { if (ws) ws.close();
+            connectWebSocket(); }
+    });
+
+    function loadConfigIntoForm() {
+        const config = getConfig();
+        document.getElementById('configNodeUrl').value = config.nodeUrl || '';
+        document.getElementById('configStripeKey').value = config.stripeKey || '';
+        document.getElementById('configDucoAddress').value = config.ducoAddress || '';
+    }
+
+    function loadConfigIntoUI() {
+        const config = getConfig();
+        if (config.nodeUrl) document.getElementById('loginConnText').textContent = 'Node: ' + config.nodeUrl;
+        document.getElementById('ducoAddressText').textContent = config.ducoAddress || 'XAVER_KENG_XUAN_YI';
+    }
+
+    // ================================================================
+    // AUTHENTICATION
+    // ================================================================
+    document.getElementById('registerBtn').addEventListener('click', async function() {
+        document.getElementById('confirmGroup').style.display = 'block';
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const confirm = document.getElementById('loginConfirm').value;
+
+        if (!username || username.length < 3) { document.getElementById('loginStatus').textContent =
+                'Username must be at least 3 characters'; return; }
+        if (!password || password.length < 4) { document.getElementById('loginStatus').textContent =
+                'Password must be at least 4 characters'; return; }
+        if (password !== confirm) { document.getElementById('loginStatus').textContent = 'Passwords do not match'; return; }
+
+        const wallets = getWallets();
+        if (wallets[username]) { document.getElementById('loginStatus').textContent = 'Username already exists'; return; }
+
+        const privateKey = await sha256(username + ':' + password + ':microcore_v6');
+        const addressHash = await sha256(privateKey);
+        const address = 'MCR_' + addressHash.slice(0, 32).toUpperCase();
+        const encrypted = await encryptPrivateKey(privateKey, password);
+
+        saveWallet(username, {
+            passwordHash: await sha256(password),
+            address: address,
+            encryptedPrivateKey: encrypted,
+            createdAt: Date.now(),
+            stats: { balance: 0, staked: 0, mined: 0, missed: 0, uptime: 0, webUptime: 0, level: 1, transactions: [] }
+        });
+
+        document.getElementById('loginStatus').textContent = '✅ Wallet created! Please login.';
+        document.getElementById('loginStatus').style.color = 'var(--success)';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginConfirm').value = '';
+        document.getElementById('confirmGroup').style.display = 'none';
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', async function() {
+        const username = document.getElementById('loginUsername').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        if (!username || !password) { document.getElementById('loginStatus').textContent =
+            'Enter username and password'; return; }
+        if (!CONFIG.nodeUrl) { document.getElementById('loginStatus').textContent =
+                '⚠️ Please configure node URL in Settings first';
+            document.getElementById('loginStatus').style.color = 'var(--danger)'; return; }
+
+        const wallet = getWallet(username);
+        if (!wallet) { document.getElementById('loginStatus').textContent = 'Wallet not found. Create one first.'; return; }
+        if (await sha256(password) !== wallet.passwordHash) { document.getElementById('loginStatus').textContent =
+                'Invalid password'; return; }
+
+        let privateKey;
+        try { privateKey = await decryptPrivateKey(wallet.encryptedPrivateKey, password); } catch (e) {
+            document.getElementById('loginStatus').textContent = 'Failed to decrypt wallet. Wrong password?'; return; }
+
+        state.user = username;
+        state.wallet = { address: wallet.address, privateKey: privateKey, publicKey: wallet.address };
+        state.balance = wallet.stats?.balance || 0;
+        state.staked = wallet.stats?.staked || 0;
+        state.level = wallet.stats?.level || 1;
+        state.mined = wallet.stats?.mined || 0;
+        state.missed = wallet.stats?.missed || 0;
+        state.uptime = wallet.stats?.uptime || 0;
+        state.webUptime = wallet.stats?.webUptime || 0;
+        state.transactions = wallet.stats?.transactions || [];
+
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        document.getElementById('usernameDisplay').textContent = username;
+        document.getElementById('walletAddress').textContent = wallet.address;
+
+        connectWebSocket();
+        updateUI();
+        renderTransactions();
+        toast('Welcome, ' + username + '!');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', function() {
+        const wallets = getWallets();
+        if (wallets[state.user]) {
+            wallets[state.user].stats = {
+                balance: state.balance,
+                staked: state.staked,
+                level: state.level,
+                mined: state.mined,
+                missed: state.missed,
+                uptime: state.uptime,
+                webUptime: state.webUptime,
+                transactions: state.transactions
+            };
+            saveWallets(wallets);
+        }
+        state.user = null;
+        state.wallet = null;
+        state.mining = false;
+        stopMining();
+        if (ws) ws.close();
+        document.getElementById('mainApp').style.display = 'none';
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('loginStatus').textContent = 'Logged out';
+        toast('Logged out');
+    });
+
+    // ================================================================
+    // UI UPDATES
+    // ================================================================
+    function updateUI() {
+        document.getElementById('homeBalance').textContent = formatNumber(state.balance || 0);
+        document.getElementById('homeBalanceUsd').textContent = '≈ $' + ((state.balance || 0) * state.mcxPrice).toFixed(2) +
+            ' USD';
+        document.getElementById('homeStaked').textContent = formatNumber(state.staked || 0);
+        document.getElementById('homeLevel').textContent = state.level || 1;
+        document.getElementById('homeMined').textContent = state.mined || 0;
+        document.getElementById('homeMissed').textContent = state.missed || 0;
+        document.getElementById('homeStakedDisplay').textContent = (state.staked || 0).toLocaleString() + ' MCX';
+
+        const totalStake = (state.balance || 0) + (state.staked || 0);
+        const level = Math.floor((totalStake - 1) / 1000) + 1;
+        const progress = totalStake - ((level - 1) * 1000);
+        const progressPercent = Math.min((progress / 1000) * 100, 100);
+        document.getElementById('homeLevelFill').style.width = progressPercent + '%';
+        document.getElementById('homeNextLevel').textContent = (level * 1000) + ' MCX';
+
+        document.getElementById('walletBalance').textContent = formatNumber(state.balance || 0);
+        updateUptimeDisplay();
+
+        document.getElementById('lpShares').textContent = state.lpShares || 0;
+        document.getElementById('lpProvided').textContent = (state.lpProvided || 0).toLocaleString() + ' MCX';
+        document.getElementById('lpFees').textContent = (state.lpFees || 0).toLocaleString() + ' MCX';
+
+        let totalUptime = state.webUptime || 0;
+        if (state.miners) {
+            totalUptime += state.miners.reduce((sum, m) => sum + (m.today_uptime || 0), 0);
+        }
+        document.getElementById('totalUptime').textContent = 'Total uptime: ' + (totalUptime / 3600).toFixed(1) + 'h';
+        saveState();
+    }
+
+    function updateConnectionStatus(connected) {
+        const dot = document.getElementById('mainDot');
+        const text = document.getElementById('mainConnText');
+        const loginDot = document.getElementById('loginDot');
+        const loginText = document.getElementById('loginConnText');
+
+        if (connected) {
+            dot.className = 'status-dot online';
+            text.textContent = 'Connected';
+            loginDot.className = 'status-dot online';
+            loginText.textContent = 'Connected to ' + CONFIG.nodeUrl;
+        } else {
+            dot.className = 'status-dot offline';
+            text.textContent = 'Disconnected';
+            loginDot.className = 'status-dot offline';
+            loginText.textContent = CONFIG.nodeUrl ? 'Connecting...' : 'Configure Settings';
+        }
+    }
+
+    function saveState() {
+        if (!state.user) return;
+        const wallets = getWallets();
+        if (wallets[state.user]) {
+            wallets[state.user].stats = {
+                balance: state.balance,
+                staked: state.staked,
+                level: state.level,
+                mined: state.mined,
+                missed: state.missed,
+                uptime: state.uptime,
+                webUptime: state.webUptime,
+                transactions: state.transactions
+            };
+            saveWallets(wallets);
+        }
+    }
+
+    function addTransaction(type, amount, status = 'confirmed', extra = {}) {
+        state.transactions.unshift({ type, amount, status, time: Date.now(), ...extra });
+        if (state.transactions.length > 100) state.transactions.pop();
+        renderTransactions();
+        saveState();
+    }
+
+    function renderTransactions() {
+        const container = document.getElementById('txList');
+        if (!state.transactions || state.transactions.length === 0) {
+            container.innerHTML =
+                '<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">No transactions yet</div>';
+            return;
+        }
+        container.innerHTML = state.transactions.slice(0, 20).map(tx =>
+            `
+            <div class="tx-item">
+                <div class="tx-row">
+                    <span class="tx-type">${tx.type || 'transfer'}</span>
+                    <span class="tx-amount ${tx.amount >= 0 ? 'positive' : 'negative'}">${tx.amount >= 0 ? '+' : ''}${(tx.amount || 0).toFixed(2)} MCX</span>
+                </div>
+                <div class="tx-meta">
+                    <span>${tx.hash ? tx.hash.slice(0,12)+'...' : 'pending'}</span>
+                    <span>${tx.time ? new Date(tx.time).toLocaleString() : ''}</span>
+                </div>
+                ${tx.to ? `<div class="tx-meta">To: ${tx.to}</div>` : ''}
+                ${tx.from ? `<div class="tx-meta">From: ${tx.from}</div>` : ''}
+                ${tx.block ? `<div class="tx-meta">Block: ${tx.block}</div>` : ''}
+                ${tx.txid ? `<div class="tx-meta">TXID: ${tx.txid.slice(0,20)}...</div>` : ''}
+                ${tx.duco_amount ? `<div class="tx-meta">${tx.duco_amount} DUCO</div>` : ''}
+            </div>
+        `
+        ).join('');
+    }
+
+    document.getElementById('refreshTxBtn').addEventListener('click', function() { requestData();
+        renderTransactions(); });
+
+    // ================================================================
+    // RENDER FUNCTIONS
+    // ================================================================
+    function renderTopStakers(stakers) {
+        const container1 = document.getElementById('homeTopStakers');
+        const container2 = document.getElementById('subTopStakers');
+        if (!stakers || stakers.length === 0) {
+            const msg = '<div style="color:var(--text-muted);font-size:12px;">No stakers yet</div>';
+            if (container1) container1.innerHTML = msg;
+            if (container2) container2.innerHTML = msg;
+            return;
+        }
+        const html = stakers.slice(0, 10).map((s, i) =>
+            `
+            <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-color);font-size:12px;">
+                <span style="color:var(--text-secondary);">${i+1}. ${s.username}</span>
+                <span style="font-weight:600;">${formatNumber(s.staked)} MCX</span>
+            </div>
+        `
+        ).join('');
+        if (container1) container1.innerHTML = html;
+        if (container2) container2.innerHTML = html;
+    }
+
+    function renderBuyerStats(buyers) {
+        const container1 = document.getElementById('homeTopBuyers');
+        const container2 = document.getElementById('subTopBuyers');
+        if (!buyers || buyers.length === 0) {
+            const msg = '<div style="color:var(--text-muted);font-size:12px;">No buyers yet</div>';
+            if (container1) container1.innerHTML = msg;
+            if (container2) container2.innerHTML = msg;
+            return;
+        }
+        const rewards = [5000, 3000, 2000, 1000, 1000, 500, 500, 500, 500, 500];
+        const html = buyers.slice(0, 10).map((b, i) =>
+            `
+            <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-color);font-size:12px;">
+                <span style="color:var(--text-secondary);">${i+1}. ${b.username}</span>
+                <span style="font-weight:600;">${formatNumber(b.bought)} MCX</span>
+                <span style="color:var(--success);">+${rewards[i] || 0} MCX</span>
+            </div>
+        `
+        ).join('');
+        if (container1) container1.innerHTML = html;
+        if (container2) container2.innerHTML = html;
+    }
+
+    function renderAllMiners() {
+        const container = document.getElementById('allMinersList');
+        if (!state.allMiners || state.allMiners.length === 0) { container.innerHTML =
+                '<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">No miners on network</div>'; return; }
+        container.innerHTML = state.allMiners.map(m =>
+            `
+            <div style="padding:8px 0;border-bottom:1px solid var(--border-color);font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="color:var(--text-primary);">${m.username}</span>
+                    <span style="font-size:11px;color:${m.active ? 'var(--success)' : 'var(--danger)'};">${m.active ? '🟢 Online' : '🔴 Offline'}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:2px;">
+                    <span>Level ${m.level || 1}</span>
+                    <span>${m.blocks || 0} blocks</span>
+                    <span>${formatNumber(m.stake || 0)} MCX</span>
+                </div>
+            </div>
+        `
+        ).join('');
+    }
+
+    function renderMyMiners() {
+        const myMiners = state.allMiners.filter(m => m.username === state.user);
+        const container = document.getElementById('myMinersList');
+        if (!myMiners || myMiners.length === 0) { container.innerHTML =
+                '<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">No miners connected</div>'; return; }
+        container.innerHTML = myMiners.map(m =>
+            `
+            <div class="miner-item">
+                <div class="miner-header">
+                    <span class="miner-name">${m.type || 'miner'}</span>
+                    <span class="miner-status ${m.active ? 'online' : 'offline'}">${m.active ? '🟢 Active' : '🔴 Inactive'}</span>
+                </div>
+                <div class="miner-details">
+                    <span>Level ${m.level || 1}</span>
+                    <span>${m.blocks || 0} blocks</span>
+                    <span>${formatNumber(m.stake || 0)} MCX</span>
+                </div>
+                <div class="progress-section" style="margin-top:4px;">
+                    <div class="progress-label"><span>Uptime Today</span><span>${((m.today_uptime || 0)/3600).toFixed(1)}h</span></div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(((m.today_uptime || 0)/86400)*100, 100)}%;"></div></div>
+                </div>
+                <div class="miner-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="controlMiner('${m.vid}','start')">▶ Start</button>
+                    <button class="btn btn-secondary btn-sm" onclick="controlMiner('${m.vid}','stop')">⏹ Stop</button>
+                    <button class="btn btn-secondary btn-sm" onclick="controlMiner('${m.vid}','restart')">🔄 Restart</button>
+                </div>
+            </div>
+        `
+        ).join('');
+    }
+
+    window.controlMiner = function(vid, action) {
+        sendWebSocket({ type: "control_miner", miner_id: vid, action: action, username: state.user });
+        toast('Sent ' + action + ' command to miner');
+    };
+
+    function renderPools() {
+        const container = document.getElementById('poolInfo');
+        if (!state.pools || state.pools.length === 0) { container.innerHTML = 'No pools available'; return; }
+        container.innerHTML = state.pools.map(p =>
+            `
+            <div style="padding:6px 0;border-bottom:1px solid var(--border-color);font-size:12px;">
+                <div style="display:flex;justify-content:space-between;">
+                    <span style="color:var(--text-secondary);">${p.id || p.name || 'Pool'}</span>
+                    <span style="font-size:10px;color:var(--text-muted);">${p.type || 'own'}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
+                    <span>${formatNumber(p.reserve_a || 0)} ${p.token_a || ''}</span>
+                    <span>${formatNumber(p.reserve_b || 0)} ${p.token_b || ''}</span>
+                </div>
+            </div>
+        `
+        ).join('');
+    }
+
+    function renderNodes() {
+        const container = document.getElementById('nodesList');
+        if (!state.nodes || state.nodes.length === 0) {
+            container.innerHTML =
+                '<div style="text-align:center;padding:16px;color:var(--text-muted);font-size:12px;">No nodes running under your wallet</div>';
+            return;
+        }
+        container.innerHTML = state.nodes.map(n =>
+            `
+            <div style="padding:8px 0;border-bottom:1px solid var(--border-color);font-size:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="color:var(--text-primary);">${n.node_id ? n.node_id.slice(0,12)+'...' : 'Node'}</span>
+                    <span style="font-size:11px;color:${n.active ? 'var(--success)' : 'var(--danger)'};">${n.active ? '🟢 Online' : '🔴 Offline'}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:2px;">
+                    <span>IP: ${n.ip || 'Unknown'}:${n.port || '--'}</span>
+                    <span>Height: ${n.height || 0}</span>
+                    <span>Rewards: ${formatNumber(n.rewards_earned || 0)} MCX</span>
+                </div>
+                <div style="font-size:9px;color:var(--text-muted);margin-top:2px;">
+                    Last seen: ${n.last_seen ? new Date(n.last_seen * 1000).toLocaleString() : 'Never'}
+                </div>
+            </div>
+        `
+        ).join('');
+    }
+
+    // ================================================================
+    // BUY MCX
+    // ================================================================
+    document.getElementById('buyUsdInput').addEventListener('input', function() {
+        const usd = parseFloat(this.value) || 0;
+        document.getElementById('buyEstimate').textContent = '≈ ' + Math.floor(usd / state.mcxPrice) + ' MCX';
+    });
+
+    // ================================================================
+    // INITIALIZATION
+    // ================================================================
+    loadConfigIntoUI();
+
+    document.getElementById('loginPassword').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+    document.getElementById('loginUsername').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+
+    setInterval(saveState, 30000);
+    updateUI();
+
+    console.log('MicroCore Wallet v3.0 loaded.');
+    console.log('Clean redesign with action cards and sub-pages.');
+    console.log('Current config:', CONFIG);
+</script>
+</body>
+</html>
